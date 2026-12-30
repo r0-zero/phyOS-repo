@@ -1,0 +1,35 @@
+# Deploy this repository to GitHub Pages from Actions instead of the classic
+# branch build, so a new push cancels an older deploy instead of queueing
+# behind it. Needs Settings > Pages > Source: GitHub Actions.
+name: Deploy Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Only the newest database matters; drop older deploys.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      # Symlinks such as phyOS-repo.db are dereferenced into real files.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
